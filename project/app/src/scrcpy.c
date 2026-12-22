@@ -421,6 +421,7 @@ scrcpy(struct scrcpy_options *options) {
         .audio_dup = options->audio_dup,
         .show_touches = options->show_touches,
         .stay_awake = options->stay_awake,
+        .print_latency = options->print_latency,
         .video_codec_options = options->video_codec_options,
         .audio_codec_options = options->audio_codec_options,
         .video_encoder = options->video_encoder,
@@ -573,13 +574,15 @@ scrcpy(struct scrcpy_options *options) {
 #ifdef HAVE_V4L2
     has_video_buffer |= options->v4l2_buffer;
 #endif
+    bool needs_recv_date = has_video_buffer || options->print_latency;
 
     if (options->video) {
         static const struct sc_demuxer_callbacks video_demuxer_cbs = {
             .on_ended = sc_video_demuxer_on_ended,
         };
-        // If a video buffer is present, then the recv date must be set
-        bool set_recv_date = has_video_buffer;
+        // If a video buffer or the latency stats are present, then the recv
+        // date must be set
+        bool set_recv_date = needs_recv_date;
         sc_demuxer_init(&s->video_demuxer, "video", s->server.video_socket,
                         set_recv_date, &video_demuxer_cbs, NULL);
     }
@@ -823,6 +826,7 @@ aoa_complete:
             .hwdec_mode = options->hwdec_mode,
             .fullscreen = options->fullscreen,
             .start_fps_counter = options->start_fps_counter,
+            .print_latency = options->print_latency,
         };
 
         if (!sc_screen_init(&s->screen, &screen_params)) {
@@ -845,9 +849,9 @@ aoa_complete:
         }
         hwdec_initialized = true;
 
-        // If a video buffer is present, then the recv date must be forwarded
-        // from the AVPacket to the AVFrame
-        bool copy_opaque = has_video_buffer;
+        // If a video buffer or the latency stats are present, then the recv
+        // date must be forwarded from the AVPacket to the AVFrame
+        bool copy_opaque = needs_recv_date;
         if (!sc_decoder_init(&s->video_decoder, "video", &s->hwdec, copy_opaque,
                              &decoder_cbs, NULL)) {
             goto end;

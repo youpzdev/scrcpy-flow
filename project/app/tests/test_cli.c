@@ -121,6 +121,43 @@ static void test_options2(void) {
     assert(opts->record_format == SC_RECORD_FORMAT_MP4);
 }
 
+static void test_print_latency(void) {
+    struct scrcpy_cli_args args = {
+        .opts = scrcpy_options_default,
+        .help = false,
+        .version = false,
+    };
+    assert(!args.opts.print_latency);
+
+    char *argv[] = {
+        "scrcpy",
+        "--print-latency",
+        "--print-fps",
+    };
+
+    bool ok = scrcpy_init_from_argv(&args, ARRAY_LEN(argv), argv);
+    assert(ok);
+    assert(args.opts.print_latency);
+    assert(args.opts.start_fps_counter);
+
+    struct scrcpy_cli_args args2 = {
+        .opts = scrcpy_options_default,
+        .help = false,
+        .version = false,
+    };
+
+    char *argv2[] = {
+        "scrcpy",
+        "--print-latency",
+        "--no-playback",
+        "--record", "file.mp4",
+    };
+
+    ok = scrcpy_init_from_argv(&args2, ARRAY_LEN(argv2), argv2);
+    assert(ok);
+    assert(!args2.opts.print_latency);
+}
+
 static void test_list_options(void) {
     struct scrcpy_cli_args args = {
         .opts = scrcpy_options_default,
@@ -192,6 +229,7 @@ int main(int argc, char *argv[]) {
     test_flag_help();
     test_options();
     test_options2();
+    test_print_latency();
     test_list_options();
     test_parse_shortcut_mods();
     return 0;

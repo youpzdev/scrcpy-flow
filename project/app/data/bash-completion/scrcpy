@@ -80,6 +80,7 @@ _scrcpy() {
         --power-off-on-close
         --prefer-text
         --print-fps
+        --print-latency
         --push-target=
         -r --record=
         --raw-key-events

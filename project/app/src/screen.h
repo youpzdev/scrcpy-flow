@@ -14,6 +14,7 @@
 #include "coords.h"
 #include "disconnect.h"
 #include "fps_counter.h"
+#include "latency_stats.h"
 #include "frame_buffer.h"
 #include "input_manager.h"
 #include "mouse_capture.h"
@@ -57,6 +58,24 @@ struct sc_screen {
     struct sc_frame_buffer fb; // protected by mutex
     // When true, a frame size change must not cause the window to be resized
     bool prevent_auto_resize; // protected by mutex
+
+    // --print-latency
+    bool print_latency;
+    // Set together with the pending frame of fb (protected by mutex)
+    struct {
+        sc_tick push_date;
+        sc_tick decode;
+    } pending_latency;
+    unsigned latency_skipped; // protected by mutex
+    // Accessed from the UI thread only
+    struct {
+        bool valid; // the frame being applied has a latency to record
+        sc_tick push_date;
+        sc_tick decode;
+    } frame_latency;
+    struct sc_latency_stats latency_interval;
+    struct sc_latency_stats latency_session;
+    sc_tick latency_next_report;
 
     // The initial requested window properties
     struct {
@@ -151,6 +170,7 @@ struct sc_screen_params {
 
     bool fullscreen;
     bool start_fps_counter;
+    bool print_latency;
 };
 
 // initialize screen, create window, renderer and texture (window is hidden)

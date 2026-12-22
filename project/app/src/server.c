@@ -377,6 +377,9 @@ execute_server(struct sc_server *server,
     if (params->stay_awake) {
         ADD_PARAM("stay_awake=true");
     }
+    if (params->print_latency) {
+        ADD_PARAM("print_latency=true");
+    }
     if (params->screen_off_timeout != -1) {
         assert(params->screen_off_timeout >= 0);
         uint64_t ms = SC_TICK_TO_MS(params->screen_off_timeout);

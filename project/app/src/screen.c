@@ -10,6 +10,12 @@
 #include "util/log.h"
 #include "util/sdl.h"
 
+// 1 second of frames at a very high refresh rate
+#define SC_LATENCY_INTERVAL_CAPACITY 1024
+// about 7 minutes at 144 fps, 1.5 MB for the 3 stages
+#define SC_LATENCY_SESSION_CAPACITY 65536
+#define SC_LATENCY_LINE_SIZE 512
+
 #define DISPLAY_MARGINS 96
 
 #define DOWNCAST(SINK) container_of(SINK, struct sc_screen, frame_sink)
@@ -434,6 +440,40 @@ event_watcher(void *data, SDL_Event *event) {
 }
 #endif
 
+static void
+sc_screen_report_latency(struct sc_latency_stats *stats, const char *prefix) {
+    char line[SC_LATENCY_LINE_SIZE];
+    int len = sc_latency_stats_format(stats, prefix, line, sizeof(line));
+    if (len < 0 || len >= (int) sizeof(line)) {
+        LOGE("Could not format latency stats: length=%d buffer=%u", len,
+             (unsigned) sizeof(line));
+        return;
+    }
+    if (len) {
+        LOGI("%s", line);
+    }
+}
+
+static void
+sc_screen_record_latency(struct sc_screen *screen) {
+    sc_tick now = sc_tick_now();
+    sc_tick present = now - screen->frame_latency.push_date;
+    sc_tick decode = screen->frame_latency.decode;
+    screen->frame_latency.valid = false;
+
+    sc_latency_stats_add(&screen->latency_interval, decode, present);
+    sc_latency_stats_add(&screen->latency_session, decode, present);
+
+    if (!screen->latency_next_report) {
+        screen->latency_next_report = now + SC_TICK_FROM_SEC(1);
+    }
+    if (now >= screen->latency_next_report) {
+        sc_screen_report_latency(&screen->latency_interval, "latency");
+        sc_latency_stats_reset(&screen->latency_interval);
+        screen->latency_next_report = now + SC_TICK_FROM_SEC(1);
+    }
+}
+
 static bool
 sc_screen_frame_sink_open(struct sc_frame_sink *sink,
                           const AVCodecContext *ctx,
@@ -495,10 +535,29 @@ sc_screen_frame_sink_push(struct sc_frame_sink *sink, const AVFrame *frame) {
     struct sc_screen *screen = DOWNCAST(sink);
     assert(screen->video);
 
+    sc_tick push_date = 0;
+    sc_tick decode = 0;
+    if (screen->print_latency) {
+        push_date = sc_tick_now();
+        if (!frame->opaque_ref || frame->opaque_ref->size != sizeof(sc_tick)) {
+            LOGE("Latency stats: frame without recv date (opaque_ref=%p)",
+                 (void *) frame->opaque_ref);
+            return SC_SINK_KO;
+        }
+        decode = push_date - *(const sc_tick *) frame->opaque_ref->data;
+    }
+
     sc_mutex_lock(&screen->mutex);
     bool previous_skipped = sc_frame_buffer_has_frame(&screen->fb);
     bool ok = sc_frame_buffer_push(&screen->fb, frame);
     screen->prevent_auto_resize = screen->current_session.video.client_resized;
+    if (ok && screen->print_latency) {
+        screen->pending_latency.push_date = push_date;
+        screen->pending_latency.decode = decode;
+        if (previous_skipped) {
+            ++screen->latency_skipped;
+        }
+    }
     sc_mutex_unlock(&screen->mutex);
     if (!ok) {
         return SC_SINK_KO;
@@ -558,6 +617,11 @@ sc_screen_init(struct sc_screen *screen,
     screen->req.start_fps_counter = params->start_fps_counter;
 
     screen->prevent_auto_resize = false;
+
+    screen->print_latency = params->print_latency;
+    screen->latency_skipped = 0;
+    screen->frame_latency.valid = false;
+    screen->latency_next_report = 0;
 
     screen->resize_tracker.time = 0;
     screen->resize_tracker.size.width = 0;
@@ -714,6 +778,18 @@ sc_screen_init(struct sc_screen *screen,
         goto error_destroy_texture;
     }
 
+    if (screen->print_latency) {
+        if (!sc_latency_stats_init(&screen->latency_interval,
+                                   SC_LATENCY_INTERVAL_CAPACITY)) {
+            goto error_free_frame;
+        }
+        if (!sc_latency_stats_init(&screen->latency_session,
+                                   SC_LATENCY_SESSION_CAPACITY)) {
+            sc_latency_stats_destroy(&screen->latency_interval);
+            goto error_free_frame;
+        }
+    }
+
     struct sc_input_manager_params im_params = {
         .controller = params->controller,
         .fp = params->fp,
@@ -771,6 +847,8 @@ sc_screen_init(struct sc_screen *screen,
 
     return true;
 
+error_free_frame:
+    av_frame_free(&screen->frame);
 error_destroy_texture:
     sc_texture_destroy(&screen->tex);
 error_destroy_renderer:
@@ -872,6 +950,11 @@ sc_screen_destroy(struct sc_screen *screen) {
     }
     sc_texture_destroy(&screen->tex);
     av_frame_free(&screen->frame);
+    if (screen->print_latency) {
+        sc_screen_report_latency(&screen->latency_session, "latency session");
+        sc_latency_stats_destroy(&screen->latency_interval);
+        sc_latency_stats_destroy(&screen->latency_session);
+    }
     if (screen->resume_frame) {
         av_frame_free(&screen->resume_frame);
     }
@@ -1031,6 +1114,9 @@ sc_screen_apply_frame(struct sc_screen *screen, bool can_resize) {
     }
 
     sc_screen_render(screen, false);
+    if (screen->frame_latency.valid) {
+        sc_screen_record_latency(screen);
+    }
     return true;
 }
 
@@ -1050,7 +1136,15 @@ sc_screen_update_frame(struct sc_screen *screen) {
         }
         sc_mutex_lock(&screen->mutex);
         sc_frame_buffer_consume(&screen->fb, screen->resume_frame);
+        unsigned skipped = screen->latency_skipped;
+        screen->latency_skipped = 0;
         sc_mutex_unlock(&screen->mutex);
+        // A frame displayed after a pause would only measure the pause: it is
+        // not recorded
+        if (skipped) {
+            sc_latency_stats_add_skipped(&screen->latency_interval, skipped);
+            sc_latency_stats_add_skipped(&screen->latency_session, skipped);
+        }
         return true;
     }
 
@@ -1059,8 +1153,23 @@ sc_screen_update_frame(struct sc_screen *screen) {
     sc_frame_buffer_consume(&screen->fb, screen->frame);
     // read with lock held
     bool can_resize = !screen->prevent_auto_resize;
+    unsigned skipped = screen->latency_skipped;
+    sc_tick push_date = screen->pending_latency.push_date;
+    sc_tick decode = screen->pending_latency.decode;
+    screen->latency_skipped = 0;
     sc_mutex_unlock(&screen->mutex);
-    return sc_screen_apply_frame(screen, can_resize);
+
+    if (screen->print_latency) {
+        sc_latency_stats_add_skipped(&screen->latency_interval, skipped);
+        sc_latency_stats_add_skipped(&screen->latency_session, skipped);
+        screen->frame_latency.valid = true;
+        screen->frame_latency.push_date = push_date;
+        screen->frame_latency.decode = decode;
+    }
+
+    bool ok = sc_screen_apply_frame(screen, can_resize);
+    screen->frame_latency.valid = false;
+    return ok;
 }
 
 void

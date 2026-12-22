@@ -24,6 +24,7 @@ src = [
     'src/icon.c',
     'src/input_manager.c',
     'src/keyboard_sdk.c',
+    'src/latency_stats.c',
     'src/mouse_capture.c',
     'src/mouse_sdk.c',
     'src/opengl.c',
@@ -309,6 +310,10 @@ if get_option('buildtype') == 'debug'
         ['test_device_msg_deserialize', [
             'tests/test_device_msg_deserialize.c',
             'src/device_msg.c',
+        ]],
+        ['test_latency_stats', [
+            'tests/test_latency_stats.c',
+            'src/latency_stats.c',
         ]],
         ['test_orientation', [
             'tests/test_orientation.c',

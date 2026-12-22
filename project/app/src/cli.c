@@ -113,6 +113,7 @@ enum {
     OPT_NO_TERMINAL_TITLE,
     OPT_HWDEC,
     OPT_VD_NAME,
+    OPT_PRINT_LATENCY,
 };
 
 struct sc_option {
@@ -784,6 +785,17 @@ static const struct sc_option options[] = {
         .longopt = "print-fps",
         .text = "Start FPS counter, to print framerate logs to the console. "
                 "It can be started or stopped at any time with MOD+i.",
+    },
+    {
+        .longopt_id = OPT_PRINT_LATENCY,
+        .longopt = "print-latency",
+        .text = "Print per-frame latency statistics to the console once per "
+                "second, and a summary for the whole session on exit: "
+                "decode (from the arrival of a video packet to the frame "
+                "reaching the window), present (from there to the end of "
+                "the render call) and total, as p50, p95 and max in "
+                "milliseconds.\n"
+                "The server also prints encode and write times.",
     },
     {
         .longopt_id = OPT_PUSH_TARGET,
@@ -2819,6 +2831,9 @@ parse_args_with_getopt(struct scrcpy_cli_args *args, int argc, char *argv[],
             case OPT_NO_POWER_ON:
                 opts->power_on = false;
                 break;
+            case OPT_PRINT_LATENCY:
+                opts->print_latency = true;
+                break;
             case OPT_PRINT_FPS:
                 opts->start_fps_counter = true;
                 break;
@@ -3568,6 +3583,11 @@ validate_args(struct scrcpy_cli_args *args) {
     if (opts->start_fps_counter && !opts->video_playback) {
         LOGW("--print-fps has no effect without video playback");
         opts->start_fps_counter = false;
+    }
+
+    if (opts->print_latency && !opts->video_playback) {
+        LOGW("--print-latency has no effect without video playback");
+        opts->print_latency = false;
     }
 
     if (otg) {
