@@ -1,7 +1,7 @@
 name: scrcpy_launcher
 description: "Windows launcher for scrcpy-flow."
 publish_to: 'none'
-version: 5.1.0+1
+version: 5.1.1+1
 
 environment:
   sdk: ^3.12.2
