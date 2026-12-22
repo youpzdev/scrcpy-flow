@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scrcpy_launcher/app/launcher_controller.dart';
 import 'package:scrcpy_launcher/core/config.dart';
 import 'package:scrcpy_launcher/core/device_scan.dart';
+import 'package:scrcpy_launcher/core/language.dart';
 import 'package:scrcpy_launcher/core/launch_state.dart';
 import 'package:scrcpy_launcher/core/profile.dart';
+import 'package:scrcpy_launcher/core/strings.dart';
 import 'package:scrcpy_launcher/services/config_store.dart';
 import 'package:scrcpy_launcher/ui/home_screen.dart';
 
@@ -46,6 +48,7 @@ void main() {
     controller = LauncherController(
       store: ConfigStore(File('${box.path}/cfg/config.json')),
       launcherDir: box.path,
+      systemLanguage: Language.ru,
       buildExtraPathDir: 'C:/fake-dll-dir',
       pollInterval: const Duration(milliseconds: 100),
       adbTimeout: const Duration(seconds: 5),
@@ -236,6 +239,7 @@ void main() {
     file.writeAsStringSync('{oops');
     final bad = LauncherController(
       store: ConfigStore(file),
+      systemLanguage: Language.ru,
       launcherDir: other.path,
       pollInterval: const Duration(milliseconds: 100),
     )..init();
@@ -253,6 +257,7 @@ void main() {
     final bad = LauncherController(
       store: ConfigStore(file),
       launcherDir: box.path,
+      systemLanguage: Language.ru,
       pollInterval: const Duration(milliseconds: 100),
     )..init();
     await bad.resetConfig();
@@ -273,5 +278,22 @@ void main() {
       return s is ScanOk && s.devices.length > 1;
     }, 'второе устройство в списке');
     expect(headlineFor(controller.home).hint, 'SM A546B');
+  });
+
+  test('язык: сначала системный, потом выбранный в настройках, и он переживает перезапуск', () async {
+    expect(S.language, Language.ru);
+    controller.saveSettings(const LauncherSettings(language: Language.en));
+    expect(S.language, Language.en);
+    await controller.flushSaves();
+    S.language = Language.ru;
+    controller.init();
+    expect(S.language, Language.en);
+  });
+
+  test('ошибка adb приходит на выбранном языке', () async {
+    controller.saveSettings(const LauncherSettings(language: Language.en));
+    FakeTools.setMode(box, 'adb', 'fail');
+    await until(() => controller.scan is ScanAdbFailed, 'adb упал');
+    expect((controller.scan as ScanAdbFailed).message, contains('exited with code 1'));
   });
 }

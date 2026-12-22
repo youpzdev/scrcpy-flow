@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/strings.dart';
 import '../services/config_store.dart';
 import 'glass.dart';
-import 'strings.dart';
 import 'tokens.dart';
 import 'widgets.dart';
 
@@ -26,13 +26,13 @@ class CorruptScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(S.corruptTitle, style: Tk.title),
+                    Text(S.corruptTitle, style: Tk.title),
                     const SizedBox(height: Tk.space2),
                     SelectableText(error.path, style: Tk.mono),
                     const SizedBox(height: Tk.space2),
                     SelectableText(error.reason, style: Tk.bodySecondary),
                     const SizedBox(height: Tk.space3),
-                    const Text(S.corruptHint, style: Tk.bodySecondary),
+                    Text(S.corruptHint, style: Tk.bodySecondary),
                     const SizedBox(height: Tk.space3),
                     Align(
                       alignment: Alignment.centerLeft,

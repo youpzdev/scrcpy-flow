@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scrcpy_launcher/core/config.dart';
+import 'package:scrcpy_launcher/core/language.dart';
 import 'package:scrcpy_launcher/core/profile.dart';
 
 void main() {
@@ -59,5 +60,24 @@ void main() {
   test('чужая версия', () {
     final json = valid()..['version'] = 7;
     expect(() => AppConfig.fromJson(json), throwsFormatException);
+  });
+
+  test('язык: файл 5.1.0 без поля читается, выбранный сохраняется, чужой назван в ошибке', () {
+    final old = valid();
+    (old['settings'] as Map).remove('language');
+    expect(AppConfig.fromJson(old).settings.language, isNull);
+    final json = AppConfig.defaults.withSettings(const LauncherSettings(language: Language.ru)).toJson();
+    expect(AppConfig.fromJson(jsonDecode(jsonEncode(json))).settings.language, Language.ru);
+    (old['settings'] as Map)['language'] = 'de';
+    expect(
+      () => AppConfig.fromJson(old),
+      throwsA(isA<FormatException>().having((e) => e.message, 'message', allOf(contains('language'), contains('de')))),
+    );
+  });
+
+  test('язык по локали системы', () {
+    expect(Language.fromLocale('ru-RU'), Language.ru);
+    expect(Language.fromLocale('en-US'), Language.en);
+    expect(Language.fromLocale('de_DE'), Language.en);
   });
 }

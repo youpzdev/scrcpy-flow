@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/strings.dart';
 import '../ui/corrupt_screen.dart';
 import '../ui/home_screen.dart';
-import '../ui/strings.dart';
 import '../ui/theme.dart';
 import 'launcher_controller.dart';
 

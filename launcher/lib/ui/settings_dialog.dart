@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../app/home_data.dart';
 import '../core/config.dart';
+import '../core/language.dart';
+import '../core/strings.dart';
 import '../services/tool_paths.dart';
 import 'glass.dart';
-import 'strings.dart';
+import 'segments.dart';
 import 'tokens.dart';
 import 'widgets.dart';
 
@@ -84,6 +86,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   late final _adb = TextEditingController(text: widget.data.settings.adbPath ?? '');
   late final _extra = TextEditingController(text: widget.data.settings.extraPathDir ?? '');
 
+  late Language? _language = widget.data.settings.language;
   bool _closing = false;
 
   @override
@@ -109,7 +112,12 @@ class _SettingsDialogState extends State<SettingsDialog> {
   void _save() {
     if (_closing) return;
     widget.actions.saveSettings(
-      LauncherSettings(scrcpyPath: _clean(_scrcpy), adbPath: _clean(_adb), extraPathDir: _clean(_extra)),
+      LauncherSettings(
+        scrcpyPath: _clean(_scrcpy),
+        adbPath: _clean(_adb),
+        extraPathDir: _clean(_extra),
+        language: _language,
+      ),
     );
     _close();
   }
@@ -136,7 +144,19 @@ class _SettingsDialogState extends State<SettingsDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(S.settings, style: Tk.title),
+            Text(S.settings, style: Tk.title),
+            const SizedBox(height: Tk.space3),
+            Row(
+              children: [
+                Expanded(child: Text(S.languageLabel, style: Tk.bodySecondary)),
+                Segments<Language>(
+                  values: Language.values,
+                  selected: _language ?? S.language,
+                  labelOf: (l) => l.title,
+                  onSelected: (l) => setState(() => _language = l),
+                ),
+              ],
+            ),
             const SizedBox(height: Tk.space3),
             _field(S.scrcpyPath, _scrcpy, _status('scrcpy.exe', _scrcpy)),
             const SizedBox(height: Tk.space3),

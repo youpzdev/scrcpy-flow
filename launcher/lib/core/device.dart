@@ -1,3 +1,5 @@
+import 'strings.dart';
+
 enum DeviceState { device, unauthorized, offline, noPermissions, other }
 
 class Device {
@@ -44,7 +46,7 @@ class AdbParseException implements Exception {
   final String reason;
 
   @override
-  String toString() => 'Не разобрана строка вывода adb "$line": $reason';
+  String toString() => S.adbLine(line, reason);
 }
 
 final RegExp _deviceLine = RegExp(r'^(\S+)\s+(.+)$');
@@ -60,9 +62,9 @@ List<Device> parseAdbDevices(String output) {
       headerSeen = true;
       continue;
     }
-    if (!headerSeen) throw AdbParseException(line, 'строка до заголовка списка устройств');
+    if (!headerSeen) throw AdbParseException(line, S.adbLineBeforeHeader);
     final match = _deviceLine.firstMatch(line);
-    if (match == null) throw AdbParseException(line, 'нет состояния после serial');
+    if (match == null) throw AdbParseException(line, S.adbLineNoState);
     final serial = match.group(1)!;
     final rest = match.group(2)!;
     if (rest.startsWith('no permissions')) {
@@ -92,7 +94,7 @@ List<Device> parseAdbDevices(String output) {
       ),
     );
   }
-  if (!headerSeen) throw AdbParseException(output.trim(), 'нет заголовка списка устройств');
+  if (!headerSeen) throw AdbParseException(output.trim(), S.adbNoHeader);
 
   return devices;
 }

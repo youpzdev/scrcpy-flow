@@ -1,3 +1,5 @@
+import 'strings.dart';
+
 enum VideoCodec { h264, h265 }
 
 class Profile {
@@ -95,16 +97,16 @@ class Profile {
   };
 
   factory Profile.fromJson(Object? json) {
-    if (json is! Map<String, Object?>) throw FormatException('профиль должен быть объектом, получено: $json');
+    if (json is! Map<String, Object?>) throw FormatException(S.configField('profile', 'object', json));
     final maxSize = _field<int?>(json, 'maxSize', allowNull: true);
     final maxFps = _field<int>(json, 'maxFps');
     final bitrate = _field<int>(json, 'bitrateMbps');
-    if (maxSize != null && maxSize <= 0) throw FormatException('поле maxSize должно быть больше 0, получено: $maxSize');
-    if (maxFps <= 0) throw FormatException('поле maxFps должно быть больше 0, получено: $maxFps');
-    if (bitrate <= 0) throw FormatException('поле bitrateMbps должно быть больше 0, получено: $bitrate');
+    if (maxSize != null && maxSize <= 0) throw FormatException(S.configField('maxSize', S.positiveNumber, maxSize));
+    if (maxFps <= 0) throw FormatException(S.configField('maxFps', S.positiveNumber, maxFps));
+    if (bitrate <= 0) throw FormatException(S.configField('bitrateMbps', S.positiveNumber, bitrate));
     final codecName = _field<String>(json, 'codec');
     final codec = VideoCodec.values.where((c) => c.name == codecName);
-    if (codec.isEmpty) throw FormatException('поле codec: неизвестный кодек "$codecName", допустимы h264 и h265');
+    if (codec.isEmpty) throw FormatException(S.configField('codec', 'h264, h265', codecName));
 
     return Profile(
       id: _field<String>(json, 'id'),
@@ -140,9 +142,9 @@ class Profile {
 }
 
 T _field<T>(Map<String, Object?> json, String key, {bool allowNull = false}) {
-  if (!json.containsKey(key)) throw FormatException('нет поля $key');
+  if (!json.containsKey(key)) throw FormatException(S.configNoField(key));
   final value = json[key];
   if (value is T) return value;
   if (allowNull && value == null) return null as T;
-  throw FormatException('поле $key: ожидался тип $T, получено: $value (${value.runtimeType})');
+  throw FormatException(S.configField(key, '$T', value));
 }

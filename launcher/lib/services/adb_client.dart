@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../core/device.dart';
+import '../core/strings.dart';
 
 class AdbMissingException implements Exception {
   const AdbMissingException(this.path, this.reason);
@@ -11,7 +12,7 @@ class AdbMissingException implements Exception {
   final String reason;
 
   @override
-  String toString() => 'adb не найден (${path ?? 'путь не задан'}): $reason';
+  String toString() => S.adbNotFound(path, reason);
 }
 
 class AdbFailedException implements Exception {
@@ -31,7 +32,7 @@ class AdbClient {
 
   Future<List<Device>> listDevices() async {
     final exe = path;
-    if (exe == null) throw const AdbMissingException(null, 'ни рядом с лаунчером, ни в настройках');
+    if (exe == null) throw AdbMissingException(null, S.adbNowhere);
     final Process process;
     try {
       process = await Process.start(exe, ['devices', '-l']);
@@ -45,12 +46,12 @@ class AdbClient {
       code = await process.exitCode.timeout(timeout);
     } on TimeoutException {
       process.kill();
-      throw AdbFailedException('adb devices -l не ответил за ${timeout.inMilliseconds} мс, процесс остановлен');
+      throw AdbFailedException(S.adbTimeout(timeout.inMilliseconds));
     }
     final stdoutText = await out;
     final stderrText = await err;
     if (code != 0) {
-      throw AdbFailedException('adb devices -l завершился с кодом $code: ${stderrText.trim()}');
+      throw AdbFailedException(S.adbExit(code, stderrText.trim()));
     }
 
     return parseAdbDevices(stdoutText);

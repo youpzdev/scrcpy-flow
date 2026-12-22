@@ -6,9 +6,11 @@ import 'package:flutter/foundation.dart';
 import '../core/config.dart';
 import '../core/device.dart';
 import '../core/device_scan.dart';
+import '../core/language.dart';
 import '../core/launch_state.dart';
 import '../core/profile.dart';
 import '../core/scrcpy_args.dart';
+import '../core/strings.dart';
 import '../services/adb_client.dart';
 import '../services/config_store.dart';
 import '../services/scrcpy_process.dart';
@@ -19,6 +21,7 @@ class LauncherController extends ChangeNotifier implements HomeActions {
   LauncherController({
     required this.store,
     required this.launcherDir,
+    required this.systemLanguage,
     this.buildScrcpyPath,
     this.buildAdbPath,
     this.buildExtraPathDir,
@@ -28,6 +31,7 @@ class LauncherController extends ChangeNotifier implements HomeActions {
 
   final ConfigStore store;
   final String launcherDir;
+  final Language systemLanguage;
   final String? buildScrcpyPath;
   final String? buildAdbPath;
   final String? buildExtraPathDir;
@@ -82,9 +86,11 @@ class LauncherController extends ChangeNotifier implements HomeActions {
   }
 
   void init() {
+    S.language = systemLanguage;
     try {
       _config = store.load();
       _corrupt = null;
+      _applyLanguage();
     } on ConfigCorruptException catch (e) {
       _corrupt = e;
       notifyListeners();
@@ -94,6 +100,8 @@ class LauncherController extends ChangeNotifier implements HomeActions {
     _startPolling();
     notifyListeners();
   }
+
+  void _applyLanguage() => S.language = _config.settings.language ?? systemLanguage;
 
   Future<void> resetConfig() async {
     await store.reset();
@@ -159,10 +167,7 @@ class LauncherController extends ChangeNotifier implements HomeActions {
     final scrcpy = _scrcpyTool;
     final adb = _adbTool;
     if (scrcpy == null || adb == null) {
-      _launch = _launch.onSpawnFailed(
-        'Не заданы пути: scrcpy.exe ${scrcpy == null ? 'не найден' : 'найден'}, '
-        'adb.exe ${adb == null ? 'не найден' : 'найден'}. Укажи их в настройках.',
-      );
+      _launch = _launch.onSpawnFailed(S.toolsNotSet(scrcpy: scrcpy != null, adb: adb != null));
       notifyListeners();
 
       return;
@@ -177,7 +182,7 @@ class LauncherController extends ChangeNotifier implements HomeActions {
     try {
       process = await ScrcpyProcess.start(executable: scrcpy.path, args: args, environment: env);
     } on ProcessException catch (e) {
-      _launch = _launch.onSpawnFailed('Не удалось запустить ${scrcpy.path}: ${e.message} (код ${e.errorCode})');
+      _launch = _launch.onSpawnFailed(S.spawnFailed(scrcpy.path, e.message, e.errorCode));
       notifyListeners();
 
       return;
@@ -229,6 +234,7 @@ class LauncherController extends ChangeNotifier implements HomeActions {
   @override
   void saveSettings(LauncherSettings settings) {
     _config = _config.withSettings(settings);
+    _applyLanguage();
     _persist();
     _poll();
   }
@@ -241,7 +247,7 @@ class LauncherController extends ChangeNotifier implements HomeActions {
       try {
         await store.save(snapshot);
       } on FileSystemException catch (e) {
-        _notice = 'Не удалось сохранить ${store.file.path}: ${e.message}';
+        _notice = S.saveFailed(store.file.path, e.message);
         if (!_disposed) notifyListeners();
       }
     });

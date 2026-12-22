@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../core/config.dart';
+import '../core/strings.dart';
 
 class ConfigCorruptException implements Exception {
   const ConfigCorruptException(this.path, this.reason);
@@ -10,7 +11,7 @@ class ConfigCorruptException implements Exception {
   final String reason;
 
   @override
-  String toString() => 'Файл настроек $path повреждён: $reason';
+  String toString() => S.configCorrupt(path, reason);
 }
 
 class ConfigStore {

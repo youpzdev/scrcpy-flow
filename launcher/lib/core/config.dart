@@ -1,29 +1,44 @@
+import 'language.dart';
 import 'profile.dart';
+import 'strings.dart';
 
 class LauncherSettings {
-  const LauncherSettings({this.scrcpyPath, this.adbPath, this.extraPathDir});
+  const LauncherSettings({this.scrcpyPath, this.adbPath, this.extraPathDir, this.language});
 
   static const empty = LauncherSettings();
 
   final String? scrcpyPath;
   final String? adbPath;
   final String? extraPathDir;
+  final Language? language;
 
-  Map<String, Object?> toJson() => {'scrcpyPath': scrcpyPath, 'adbPath': adbPath, 'extraPathDir': extraPathDir};
+  Map<String, Object?> toJson() => {
+    'scrcpyPath': scrcpyPath,
+    'adbPath': adbPath,
+    'extraPathDir': extraPathDir,
+    'language': language?.name,
+  };
 
   factory LauncherSettings.fromJson(Object? json) {
-    if (json is! Map<String, Object?>) throw FormatException('settings должен быть объектом, получено: $json');
+    if (json is! Map<String, Object?>) throw FormatException(S.configField('settings', 'object', json));
     String? text(String key) {
       final value = json[key];
       if (value == null) return null;
       if (value is String) return value.isEmpty ? null : value;
-      throw FormatException('поле settings.$key: ожидалась строка, получено: $value');
+      throw FormatException(S.configField('settings.$key', 'String', value));
+    }
+
+    final languageName = text('language');
+    final language = Language.values.where((l) => l.name == languageName).firstOrNull;
+    if (languageName != null && language == null) {
+      throw FormatException(S.configField('settings.language', 'en, ru', languageName));
     }
 
     return LauncherSettings(
       scrcpyPath: text('scrcpyPath'),
       adbPath: text('adbPath'),
       extraPathDir: text('extraPathDir'),
+      language: language,
     );
   }
 }
@@ -71,12 +86,12 @@ class AppConfig {
   };
 
   factory AppConfig.fromJson(Object? json) {
-    if (json is! Map<String, Object?>) throw FormatException('корень файла должен быть объектом, получено: $json');
+    if (json is! Map<String, Object?>) throw FormatException(S.configField('root', 'object', json));
     if (json['version'] != version) {
-      throw FormatException('поле version: ожидалось $version, получено: ${json['version']}');
+      throw FormatException(S.configField('version', '$version', json['version']));
     }
     final rawProfiles = json['profiles'];
-    if (rawProfiles is! List) throw FormatException('поле profiles должно быть списком, получено: $rawProfiles');
+    if (rawProfiles is! List) throw FormatException(S.configField('profiles', 'List', rawProfiles));
     final profiles = <Profile>[];
     for (var i = 0; i < rawProfiles.length; i++) {
       try {
@@ -87,12 +102,12 @@ class AppConfig {
     }
     for (final required in Profile.defaults) {
       if (!profiles.any((p) => p.id == required.id)) {
-        throw FormatException('в profiles нет профиля ${required.id}');
+        throw FormatException(S.configNoField('profiles.${required.id}'));
       }
     }
     final selected = json['selectedProfileId'];
     if (selected is! String || !profiles.any((p) => p.id == selected)) {
-      throw FormatException('поле selectedProfileId: нет такого профиля: $selected');
+      throw FormatException(S.configField('selectedProfileId', S.existingProfile, selected));
     }
 
     return AppConfig(

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'app/launcher_app.dart';
 import 'app/launcher_controller.dart';
+import 'core/language.dart';
 import 'services/config_store.dart';
 import 'ui/glass.dart';
 import 'ui/logo.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final controller = LauncherController(
     store: ConfigStore.inAppData(),
+    systemLanguage: Language.fromLocale(Platform.localeName),
     launcherDir: File(Platform.resolvedExecutable).parent.path,
     buildScrcpyPath: _orNull(_scrcpyPath),
     buildAdbPath: _orNull(_adbPath),

@@ -5,13 +5,13 @@ import '../core/device.dart';
 import '../core/device_scan.dart';
 import '../core/launch_state.dart';
 import '../core/profile.dart';
+import '../core/strings.dart';
 import 'glass.dart';
 import 'logo.dart';
 import 'phone_glyph.dart';
 import 'pressable.dart';
 import 'segments.dart';
 import 'settings_dialog.dart';
-import 'strings.dart';
 import 'tokens.dart';
 import 'widgets.dart';
 
@@ -135,11 +135,11 @@ Headline headlineFor(HomeData data) {
   final launch = data.launch;
   switch (launch.phase) {
     case LaunchPhase.starting:
-      return const Headline(S.startingTitle, S.startingHint, Tone.accent);
+      return Headline(S.startingTitle, S.startingHint, Tone.accent);
     case LaunchPhase.running:
       return Headline(S.runningTitle, data.launched!.title, Tone.accent);
     case LaunchPhase.stopping:
-      return const Headline(S.stoppingTitle, '', Tone.idle);
+      return Headline(S.stoppingTitle, '', Tone.idle);
     case LaunchPhase.failed:
       return Headline(
         launch.exitCode == null ? S.spawnFailedTitle : S.failedTitle,
@@ -147,33 +147,33 @@ Headline headlineFor(HomeData data) {
         Tone.danger,
       );
     case LaunchPhase.disconnected:
-      return const Headline(S.disconnectedTitle, S.disconnectedHint, Tone.danger);
+      return Headline(S.disconnectedTitle, S.disconnectedHint, Tone.danger);
     case LaunchPhase.stopped:
       break;
   }
   final scan = data.scan;
   switch (scan) {
     case ScanPending():
-      return const Headline(S.pendingTitle, S.pendingHint, Tone.idle);
+      return Headline(S.pendingTitle, S.pendingHint, Tone.idle);
     case ScanAdbMissing():
-      return const Headline(S.adbMissingTitle, S.adbMissingHint, Tone.warn, openSettings: true);
+      return Headline(S.adbMissingTitle, S.adbMissingHint, Tone.warn, openSettings: true);
     case ScanAdbFailed():
       return Headline(S.adbFailedTitle, '${S.adbFailedHint}\n${scan.message}', Tone.danger, openSettings: true);
     case ScanOk():
-      if (scan.devices.isEmpty) return const Headline(S.noDevicesTitle, S.noDevicesHint, Tone.idle);
+      if (scan.devices.isEmpty) return Headline(S.noDevicesTitle, S.noDevicesHint, Tone.idle);
       if (scan.ready.isEmpty) {
         final states = scan.devices.map((d) => d.state).toSet();
         if (states.contains(DeviceState.unauthorized)) {
-          return const Headline(S.unauthorizedTitle, S.unauthorizedHint, Tone.warn);
+          return Headline(S.unauthorizedTitle, S.unauthorizedHint, Tone.warn);
         }
-        if (states.contains(DeviceState.offline)) return const Headline(S.offlineTitle, S.offlineHint, Tone.warn);
+        if (states.contains(DeviceState.offline)) return Headline(S.offlineTitle, S.offlineHint, Tone.warn);
         if (states.contains(DeviceState.noPermissions)) {
-          return const Headline(S.noPermissionsTitle, S.noPermissionsHint, Tone.warn);
+          return Headline(S.noPermissionsTitle, S.noPermissionsHint, Tone.warn);
         }
 
-        return Headline(S.offlineTitle, 'Состояние в adb: ${scan.devices.first.rawState}. ${S.offlineHint}', Tone.warn);
+        return Headline(S.offlineTitle, '${S.adbState(scan.devices.first.rawState)} ${S.offlineHint}', Tone.warn);
       }
-      if (data.target == null) return const Headline(S.pickTitle, S.pickHint, Tone.accent);
+      if (data.target == null) return Headline(S.pickTitle, S.pickHint, Tone.accent);
       final t = data.target!;
       final many = scan.devices.length > 1;
 
@@ -436,6 +436,12 @@ class OutputPanel extends StatelessWidget {
   }
 }
 
+String profileLabel(Profile profile) => switch (profile.id) {
+  Profile.gameId => S.profileGame,
+  Profile.qualityId => S.profileQuality,
+  _ => profile.name,
+};
+
 class ProfilePane extends StatelessWidget {
   const ProfilePane({super.key, required this.data, required this.actions});
 
@@ -451,11 +457,11 @@ class ProfilePane extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(child: Text(S.profile, style: Tk.title)),
+            Expanded(child: Text(S.profile, style: Tk.title)),
             Segments<String>(
               values: [for (final x in data.profiles) x.id],
               selected: p.id,
-              labelOf: (id) => data.profiles.firstWhere((x) => x.id == id).name,
+              labelOf: (id) => profileLabel(data.profiles.firstWhere((x) => x.id == id)),
               onSelected: actions.selectProfile,
             ),
           ],

@@ -8,15 +8,16 @@ import 'package:scrcpy_launcher/app/home_data.dart';
 import 'package:scrcpy_launcher/core/config.dart';
 import 'package:scrcpy_launcher/core/device.dart';
 import 'package:scrcpy_launcher/core/device_scan.dart';
+import 'package:scrcpy_launcher/core/language.dart';
 import 'package:scrcpy_launcher/core/launch_state.dart';
 import 'package:scrcpy_launcher/core/profile.dart';
+import 'package:scrcpy_launcher/core/strings.dart';
 import 'package:scrcpy_launcher/services/tool_paths.dart';
 import 'package:scrcpy_launcher/ui/corrupt_screen.dart';
 import 'package:scrcpy_launcher/services/config_store.dart';
 import 'package:scrcpy_launcher/ui/glass.dart';
 import 'package:scrcpy_launcher/ui/home_screen.dart';
 import 'package:scrcpy_launcher/ui/logo.dart';
-import 'package:scrcpy_launcher/ui/strings.dart';
 import 'package:scrcpy_launcher/ui/theme.dart';
 import 'package:scrcpy_launcher/ui/tokens.dart';
 import 'package:scrcpy_launcher/ui/widgets.dart';
@@ -84,6 +85,11 @@ class Case {
   final HomeData data;
 }
 
+Iterable<String> russian(WidgetTester tester) => [
+  for (final w in tester.widgetList<Text>(find.byType(Text))) w.data ?? '',
+  for (final w in tester.widgetList<SelectableText>(find.byType(SelectableText))) w.data ?? '',
+].where((text) => text != Language.ru.title && text.contains(RegExp('[А-Яа-яЁё]')));
+
 late ui.FragmentProgram glass;
 
 void main() {
@@ -95,6 +101,18 @@ void main() {
     final icons = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
     await icons.load();
   });
+
+  group('ru', () => screens(Language.ru, 'goldens'));
+  group('en', () => screens(Language.en, 'goldens/en'));
+
+  test('токены: масштаб текста не меняет число ступеней кегля', () {
+    final sizes = {Tk.display.fontSize, Tk.title.fontSize, Tk.body.fontSize, Tk.label.fontSize, Tk.mono.fontSize};
+    expect(sizes.length, 4, reason: 'кеглей: $sizes');
+  });
+}
+
+void screens(Language language, String goldens) {
+  setUp(() => S.language = language);
 
   final running = LaunchState.stopped
       .requestStart()
@@ -158,7 +176,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/${c.name}-$label.png'));
+        if (language == Language.en) expect(russian(tester), isEmpty);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('$goldens/${c.name}-$label.png'));
       });
     }
   }
@@ -179,6 +198,14 @@ void main() {
     );
   }
 
+  testWidgets('смена языка обновляет весь открытый экран', (tester) async {
+    await showHome(tester, data(adbFixture: 'adb_one_device.txt'));
+    S.language = language == Language.ru ? Language.en : Language.ru;
+    await showHome(tester, data(adbFixture: 'adb_one_device.txt'));
+    await tester.pumpAndSettle();
+    expect(russian(tester), S.language == Language.en ? isEmpty : hasLength(greaterThan(10)));
+  });
+
   testWidgets('логотип виден с первого кадра', (tester) async {
     await showHome(tester, data(adbFixture: 'adb_one_device.txt'));
     final raw = tester.widget<RawImage>(find.descendant(of: find.byType(Logo), matching: find.byType(RawImage)));
@@ -189,7 +216,8 @@ void main() {
     await showHome(tester, data(adbFixture: 'adb_one_device.txt', launch: LaunchState.stopped.requestStart()));
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.takeException(), isNull);
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/08-starting-900x600.png'));
+    if (language == Language.en) expect(russian(tester), isEmpty);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('$goldens/08-starting-900x600.png'));
   });
 
   testWidgets('диалог настроек открывается, закрывается и открывается снова', (tester) async {
@@ -204,7 +232,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(S.save), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/09-settings-900x600.png'));
+    if (language == Language.en) expect(russian(tester), isEmpty);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('$goldens/09-settings-900x600.png'));
   });
 
   testWidgets('повторное сохранение при закрытии не снимает главный экран', (tester) async {
@@ -224,7 +253,8 @@ void main() {
     tester.view.physicalSize = const Size(1350, 900);
     tester.view.devicePixelRatio = 1.5;
     await tester.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/11-ready-dpi150.png'));
+    if (language == Language.en) expect(russian(tester), isEmpty);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('$goldens/11-ready-dpi150.png'));
   });
 
   testWidgets('нажатая кнопка и капля в пути 900x600', (tester) async {
@@ -232,7 +262,8 @@ void main() {
     final press = await tester.startGesture(tester.getCenter(find.text(S.start)) - const Offset(90, 0));
     await showHome(tester, data(adbFixture: 'adb_one_device.txt', profile: Profile.quality));
     await tester.pump(const Duration(milliseconds: 70));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/10-motion-900x600.png'));
+    if (language == Language.en) expect(russian(tester), isEmpty);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('$goldens/10-motion-900x600.png'));
     await press.cancel();
     await tester.pumpAndSettle();
   });
@@ -248,9 +279,9 @@ void main() {
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
           home: CorruptScreen(
-            error: const ConfigCorruptException(
+            error: ConfigCorruptException(
               r'C:\Users\user\AppData\Roaming\scrcpy-launcher\config.json',
-              'поле maxFps: ожидался тип int, получено: abc (String)',
+              S.configField('maxFps', 'int', 'abc'),
             ),
             onReset: () {},
           ),
@@ -258,11 +289,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/07-corrupt-640x480.png'));
-  });
-
-  test('токены: масштаб текста не меняет число ступеней кегля', () {
-    final sizes = {Tk.display.fontSize, Tk.title.fontSize, Tk.body.fontSize, Tk.label.fontSize, Tk.mono.fontSize};
-    expect(sizes.length, 4, reason: 'кеглей: $sizes');
+    if (language == Language.en) expect(russian(tester), isEmpty);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('$goldens/07-corrupt-640x480.png'));
   });
 }
