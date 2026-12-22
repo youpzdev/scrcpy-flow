@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat -text
+*.vbs -text
+adb_crlf.txt -text
+*.png binary
+*.ico binary
