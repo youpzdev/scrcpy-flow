@@ -30,6 +30,10 @@ src = [
     'src/opengl.c',
     'src/options.c',
     'src/packet_merger.c',
+    'src/panel.c',
+    'src/panel_icons.c',
+    'src/panel_model.c',
+    'src/panel_tooltip.c',
     'src/receiver.c',
     'src/recorder.c',
     'src/scrcpy.c',
@@ -318,6 +322,11 @@ if get_option('buildtype') == 'debug'
         ['test_orientation', [
             'tests/test_orientation.c',
             'src/options.c',
+        ]],
+        ['test_panel', [
+            'tests/test_panel.c',
+            'src/panel_icons.c',
+            'src/panel_model.c',
         ]],
         ['test_strbuf', [
             'tests/test_strbuf.c',

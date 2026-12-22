@@ -19,6 +19,7 @@
 #include "input_manager.h"
 #include "mouse_capture.h"
 #include "options.h"
+#include "panel.h"
 #include "texture.h"
 #include "trait/key_processor.h"
 #include "trait/frame_sink.h"
@@ -52,6 +53,8 @@ struct sc_screen {
     struct sc_texture tex;
     struct sc_input_manager im;
     struct sc_mouse_capture mc; // only used in mouse relative mode
+    struct sc_panel panel; // only used if panel_enabled
+    bool panel_enabled;
     struct sc_fps_counter fps_counter;
 
     struct sc_mutex mutex;
@@ -171,6 +174,8 @@ struct sc_screen_params {
     bool fullscreen;
     bool start_fps_counter;
     bool print_latency;
+    bool panel;
+    bool turn_screen_off;
 };
 
 // initialize screen, create window, renderer and texture (window is hidden)

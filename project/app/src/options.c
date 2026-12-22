@@ -105,6 +105,7 @@ const struct scrcpy_options scrcpy_options_default = {
     .cleanup = true,
     .start_fps_counter = false,
     .print_latency = false,
+    .panel = false,
     .power_on = true,
     .video = true,
     .audio = true,

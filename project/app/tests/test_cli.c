@@ -158,6 +158,55 @@ static void test_print_latency(void) {
     assert(!args2.opts.print_latency);
 }
 
+static bool parse_panel(int argc, char *argv[], struct scrcpy_cli_args *args) {
+    args->opts = scrcpy_options_default;
+    args->help = false;
+    args->version = false;
+    return scrcpy_init_from_argv(args, argc, argv);
+}
+
+static void test_panel(void) {
+    struct scrcpy_cli_args args;
+    assert(!scrcpy_options_default.panel);
+
+    char *argv[] = {"scrcpy", "--panel"};
+    bool ok = parse_panel(ARRAY_LEN(argv), argv, &args);
+    assert(ok);
+    assert(args.opts.panel);
+    assert(args.opts.control);
+
+    // the control buttons are hidden by the window, the option stays valid
+    char *argv_no_control[] = {"scrcpy", "--panel", "--no-control"};
+    ok = parse_panel(ARRAY_LEN(argv_no_control), argv_no_control, &args);
+    assert(ok);
+    assert(args.opts.panel);
+    assert(!args.opts.control);
+
+    char *argv_no_window[] = {"scrcpy", "--panel", "--no-window"};
+    ok = parse_panel(ARRAY_LEN(argv_no_window), argv_no_window, &args);
+    assert(!ok);
+
+    char *argv_no_video[] = {"scrcpy", "--panel", "--no-video"};
+    ok = parse_panel(ARRAY_LEN(argv_no_video), argv_no_video, &args);
+    assert(!ok);
+
+    char *argv_no_playback[] = {
+        "scrcpy", "--panel", "--no-playback", "--record", "file.mp4",
+    };
+    ok = parse_panel(ARRAY_LEN(argv_no_playback), argv_no_playback, &args);
+    assert(!ok);
+
+    char *argv_uhid[] = {"scrcpy", "--panel", "--mouse=uhid"};
+    ok = parse_panel(ARRAY_LEN(argv_uhid), argv_uhid, &args);
+    assert(!ok);
+
+#ifdef HAVE_USB
+    char *argv_otg[] = {"scrcpy", "--panel", "--otg"};
+    ok = parse_panel(ARRAY_LEN(argv_otg), argv_otg, &args);
+    assert(!ok);
+#endif
+}
+
 static void test_list_options(void) {
     struct scrcpy_cli_args args = {
         .opts = scrcpy_options_default,
@@ -230,6 +279,7 @@ int main(int argc, char *argv[]) {
     test_options();
     test_options2();
     test_print_latency();
+    test_panel();
     test_list_options();
     test_parse_shortcut_mods();
     return 0;

@@ -49,6 +49,7 @@ sc_input_manager_init(struct sc_input_manager *im,
     im->next_sequence = 1; // 0 is reserved for SC_SEQUENCE_INVALID
 
     im->disconnected = false;
+    im->screen_off = params->screen_off;
 }
 
 static void
@@ -219,7 +220,10 @@ set_display_power(struct sc_input_manager *im, bool on) {
 
     if (!sc_controller_push_msg(im->controller, &msg)) {
         LOGW("Could not request 'set screen power mode'");
+        return;
     }
+
+    im->screen_off = !on;
 }
 
 static void
@@ -1159,6 +1163,47 @@ sc_input_manager_on_device_disconnected(struct sc_input_manager *im) {
     struct sc_fps_counter *fps_counter = &im->screen->fps_counter;
     if (sc_fps_counter_is_started(fps_counter)) {
         sc_fps_counter_stop(fps_counter);
+    }
+}
+
+void
+sc_input_manager_process_panel_action(struct sc_input_manager *im,
+                                      const struct sc_panel_action *action) {
+    enum sc_action key_action = action->type == SC_PANEL_ACTION_UP
+                              ? SC_ACTION_UP : SC_ACTION_DOWN;
+
+    switch (action->button) {
+        case SC_PANEL_BUTTON_BACK:
+            action_back(im, key_action);
+            break;
+        case SC_PANEL_BUTTON_HOME:
+            action_home(im, key_action);
+            break;
+        case SC_PANEL_BUTTON_RECENTS:
+            action_app_switch(im, key_action);
+            break;
+        case SC_PANEL_BUTTON_VOLUME_UP:
+            action_volume_up(im, key_action);
+            break;
+        case SC_PANEL_BUTTON_VOLUME_DOWN:
+            action_volume_down(im, key_action);
+            break;
+        case SC_PANEL_BUTTON_POWER:
+            action_power(im, key_action);
+            break;
+        case SC_PANEL_BUTTON_SCREEN:
+            assert(im->controller && !im->camera);
+            set_display_power(im, im->screen_off);
+            break;
+        case SC_PANEL_BUTTON_ROTATE:
+            rotate_device(im);
+            break;
+        case SC_PANEL_BUTTON_FULLSCREEN:
+            sc_screen_toggle_fullscreen(im->screen);
+            break;
+        default:
+            LOGE("Unknown panel button: %d", action->button);
+            assert(!"unknown panel button");
     }
 }
 

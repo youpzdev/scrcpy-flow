@@ -74,6 +74,7 @@ _scrcpy() {
         --no-window-aspect-ratio-lock
         --orientation=
         --otg
+        --panel
         -p --port=
         --pause-on-exit
         --pause-on-exit=

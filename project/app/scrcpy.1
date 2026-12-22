@@ -485,6 +485,14 @@ It may only work over USB.
 See \fB\-\-keyboard\fR, \fB\-\-mouse\fR and \fB\-\-gamepad\fR.
 
 .TP
+.B \-\-panel
+Show a narrow panel of buttons next to the video window: back, home, recent apps, volume, power, device screen on/off, rotation and fullscreen.
+
+The buttons that control the device are hidden if control is disabled (\fB\-\-no\-control\fR).
+
+It requires a window with video playback, and cannot be used with \fB\-\-otg\fR, \fB\-\-mouse=uhid\fR or \fB\-\-mouse=aoa\fR.
+
+.TP
 .BI "\-p, \-\-port " port\fR[:\fIport\fR]
 Set the TCP port (range) used by the client to listen.
 

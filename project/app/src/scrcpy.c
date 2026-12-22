@@ -827,6 +827,8 @@ aoa_complete:
             .fullscreen = options->fullscreen,
             .start_fps_counter = options->start_fps_counter,
             .print_latency = options->print_latency,
+            .panel = options->panel,
+            .turn_screen_off = options->turn_screen_off,
         };
 
         if (!sc_screen_init(&s->screen, &screen_params)) {

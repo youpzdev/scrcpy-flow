@@ -11,6 +11,7 @@
 #include "controller.h"
 #include "file_pusher.h"
 #include "options.h"
+#include "panel_model.h"
 #include "trait/gamepad_processor.h"
 #include "trait/key_processor.h"
 #include "trait/mouse_processor.h"
@@ -48,6 +49,10 @@ struct sc_input_manager {
     uint64_t next_sequence; // used for request acknowledgements
 
     bool disconnected;
+
+    // the device screen was turned off by scrcpy (--turn-screen-off, MOD+o,
+    // panel)
+    bool screen_off;
 };
 
 struct sc_input_manager_params {
@@ -63,6 +68,7 @@ struct sc_input_manager_params {
     bool legacy_paste;
     bool clipboard_autosync;
     uint8_t shortcut_mods; // OR of enum sc_shortcut_mod values
+    bool screen_off;
 };
 
 void
@@ -72,5 +78,10 @@ sc_input_manager_init(struct sc_input_manager *im,
 void
 sc_input_manager_handle_event(struct sc_input_manager *im,
                               const SDL_Event *event);
+
+// run the action of a panel button, with the same functions as the shortcuts
+void
+sc_input_manager_process_panel_action(struct sc_input_manager *im,
+                                      const struct sc_panel_action *action);
 
 #endif

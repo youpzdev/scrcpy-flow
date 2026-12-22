@@ -429,8 +429,9 @@ event_watcher(void *data, SDL_Event *event) {
     struct sc_screen *screen = data;
     assert(screen->video);
 
-    if (event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
-            || event->type == SDL_EVENT_WINDOW_RESIZED) {
+    if ((event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED
+            || event->type == SDL_EVENT_WINDOW_RESIZED)
+            && event->window.windowID == SDL_GetWindowID(screen->window)) {
         // In practice, it seems to always be called from the same thread in
         // that specific case. Anyway, it's just a workaround.
         sc_screen_on_resize(screen, &event->window);
@@ -439,6 +440,14 @@ event_watcher(void *data, SDL_Event *event) {
     return true;
 }
 #endif
+
+static void
+sc_screen_on_panel_action(void *userdata,
+                          const struct sc_panel_action *action) {
+    struct sc_screen *screen = userdata;
+    sc_input_manager_process_panel_action(&screen->im, action);
+    sc_panel_set_screen_off(&screen->panel, screen->im.screen_off);
+}
 
 static void
 sc_screen_report_latency(struct sc_latency_stats *stats, const char *prefix) {
@@ -802,12 +811,29 @@ sc_screen_init(struct sc_screen *screen,
         .legacy_paste = params->legacy_paste,
         .clipboard_autosync = params->clipboard_autosync,
         .shortcut_mods = params->shortcut_mods,
+        .screen_off = params->controller && params->turn_screen_off,
     };
 
     sc_input_manager_init(&screen->im, &im_params);
 
     // Initialize even if not used for simplicity
     sc_mouse_capture_init(&screen->mc, screen->window, params->shortcut_mods);
+
+    screen->panel_enabled = params->panel;
+    if (screen->panel_enabled) {
+        bool device = params->controller && !params->camera;
+        struct sc_panel_caps caps = {
+            .keys = device && params->kp,
+            .control = device,
+        };
+        static const struct sc_panel_callbacks panel_cbs = {
+            .on_action = sc_screen_on_panel_action,
+        };
+        if (!sc_panel_init(&screen->panel, screen->window, caps,
+                           screen->im.screen_off, &panel_cbs, screen)) {
+            goto error_destroy_latency_stats;
+        }
+    }
 
 #ifdef CONTINUOUS_RESIZING_WORKAROUND
     if (screen->video) {
@@ -847,6 +873,11 @@ sc_screen_init(struct sc_screen *screen,
 
     return true;
 
+error_destroy_latency_stats:
+    if (screen->print_latency) {
+        sc_latency_stats_destroy(&screen->latency_interval);
+        sc_latency_stats_destroy(&screen->latency_session);
+    }
 error_free_frame:
     av_frame_free(&screen->frame);
 error_destroy_texture:
@@ -947,6 +978,9 @@ sc_screen_destroy(struct sc_screen *screen) {
 #endif
     if (screen->disconnect_started) {
         sc_disconnect_destroy(&screen->disconnect);
+    }
+    if (screen->panel_enabled) {
+        sc_panel_destroy(&screen->panel);
     }
     sc_texture_destroy(&screen->tex);
     av_frame_free(&screen->frame);
@@ -1202,6 +1236,9 @@ sc_screen_set_paused(struct sc_screen *screen, bool paused) {
     }
 
     screen->paused = paused;
+    if (screen->panel_enabled) {
+        sc_panel_set_paused(&screen->panel, paused);
+    }
 }
 
 void
@@ -1330,6 +1367,17 @@ sc_disconnect_on_timeout(struct sc_disconnect *d, void *userdata) {
 
 bool
 sc_screen_handle_event(struct sc_screen *screen, const SDL_Event *event) {
+    if (screen->panel_enabled) {
+        if (event->type == SC_EVENT_PANEL_TOOLTIP) {
+            sc_panel_on_tooltip_timer(&screen->panel, event->user.code);
+            return true;
+        }
+        // the events of the panel window must never reach the input manager
+        if (sc_panel_handle_event(&screen->panel, event)) {
+            return true;
+        }
+    }
+
     switch (event->type) {
         case SC_EVENT_OPEN_WINDOW: {
             struct sc_size *size = event->user.data1;
@@ -1388,6 +1436,9 @@ sc_screen_handle_event(struct sc_screen *screen, const SDL_Event *event) {
         case SC_EVENT_DEVICE_DISCONNECTED:
             assert(!screen->disconnected);
             screen->disconnected = true;
+            if (screen->panel_enabled) {
+                sc_panel_disable(&screen->panel);
+            }
             if (!screen->window_shown) {
                 // No window open
                 return true;
@@ -1419,6 +1470,10 @@ sc_screen_handle_event(struct sc_screen *screen, const SDL_Event *event) {
     }
 
     sc_input_manager_handle_event(&screen->im, event);
+    if (screen->panel_enabled && event->type == SDL_EVENT_KEY_DOWN) {
+        // the shortcut MOD+o changes the state of the device screen
+        sc_panel_set_screen_off(&screen->panel, screen->im.screen_off);
+    }
     return true;
 }
 
@@ -1466,6 +1521,10 @@ sc_screen_handle_disconnection(struct sc_screen *screen) {
                 sc_screen_interrupt_disconnect(screen);
                 return;
             default:
+                if (screen->panel_enabled
+                        && sc_panel_handle_event(&screen->panel, &event)) {
+                    break;
+                }
                 sc_input_manager_handle_event(&screen->im, &event);
         }
     }

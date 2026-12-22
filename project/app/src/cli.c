@@ -114,6 +114,7 @@ enum {
     OPT_HWDEC,
     OPT_VD_NAME,
     OPT_PRINT_LATENCY,
+    OPT_PANEL,
 };
 
 struct sc_option {
@@ -743,6 +744,17 @@ static const struct sc_option options[] = {
                 "--keyboard=disabled and --mouse=disabled.\n"
                 "It may only work over USB.\n"
                 "See --keyboard, --mouse and --gamepad.",
+    },
+    {
+        .longopt_id = OPT_PANEL,
+        .longopt = "panel",
+        .text = "Show a narrow panel of buttons next to the video window: "
+                "back, home, recent apps, volume, power, device screen "
+                "on/off, rotation and fullscreen.\n"
+                "The buttons that control the device are hidden if control is "
+                "disabled (--no-control).\n"
+                "It requires a window with video playback, and cannot be used "
+                "with --otg, --mouse=uhid or --mouse=aoa.",
     },
     {
         .shortopt = 'p',
@@ -2834,6 +2846,9 @@ parse_args_with_getopt(struct scrcpy_cli_args *args, int argc, char *argv[],
             case OPT_PRINT_LATENCY:
                 opts->print_latency = true;
                 break;
+            case OPT_PANEL:
+                opts->panel = true;
+                break;
             case OPT_PRINT_FPS:
                 opts->start_fps_counter = true;
                 break;
@@ -3588,6 +3603,30 @@ validate_args(struct scrcpy_cli_args *args) {
     if (opts->print_latency && !opts->video_playback) {
         LOGW("--print-latency has no effect without video playback");
         opts->print_latency = false;
+    }
+
+    if (opts->panel) {
+        if (!opts->window) {
+            LOGE("--panel requires a window, it cannot be used with "
+                 "--no-window");
+            return false;
+        }
+        if (otg) {
+            LOGE("--panel cannot be used with --otg: there is no video "
+                 "window in OTG mode");
+            return false;
+        }
+        if (!opts->video_playback) {
+            LOGE("--panel requires video playback, it cannot be used with "
+                 "--no-video, --no-playback or --no-video-playback");
+            return false;
+        }
+        if (opts->mouse_input_mode == SC_MOUSE_INPUT_MODE_UHID
+                || opts->mouse_input_mode == SC_MOUSE_INPUT_MODE_AOA) {
+            LOGE("--panel cannot be used with --mouse=uhid or --mouse=aoa: "
+                 "the mouse is captured by the video window");
+            return false;
+        }
     }
 
     if (otg) {
