@@ -1,0 +1,3 @@
+List of devices attached
+R58M12ABCDE            device usb:1-2 model:SM_A546B transport_id:3
+
