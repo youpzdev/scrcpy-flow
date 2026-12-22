@@ -23,13 +23,13 @@ My Windows fork of [scrcpy](https://github.com/Genymobile/scrcpy) 5.1: your phon
 
 <br>
 
-## <img src="media/icons/why.svg" width="24" align="center" alt=""> Why
+## <img src="media/icons/why.svg" width="22" alt=""> Why
 
 scrcpy itself is great, no complaints. But typing a wall of options into a console every time is meh, I just wanted to plug the phone in and play from the PC. Also, frames were stuck in my phone's encoder for way too long, and you really feel that in games
 
 <a id="features"></a>
 
-## <img src="media/icons/launcher.svg" width="24" align="center" alt=""> Launcher
+## <img src="media/icons/launcher.svg" width="22" alt=""> Launcher
 
 Plug the phone in over USB, press "Start", done. There are two profiles, "Game" and "Quality", with size, frame rate, bitrate, codec, sound and so on
 
@@ -37,11 +37,11 @@ If scrcpy crashes you get the exit code and the last lines of its output instead
 
 <img src="media/panel.png" height="330" align="right" alt="Button panel">
 
-## <img src="media/icons/panel.svg" width="24" align="center" alt=""> Panel next to the video
+## <img src="media/icons/panel.svg" width="22" alt=""> Panel next to the video
 
 A separate strip on the side: back, home, recents, volume, power, screen off, rotate, fullscreen. It doesn't steal focus from the game and doesn't touch the video. In the console it's `--panel`
 
-## <img src="media/icons/speed.svg" width="24" align="center" alt=""> Fast encoding
+## <img src="media/icons/speed.svg" width="22" alt=""> Fast encoding
 
 The game profile asks the phone's encoder to stop saving power and stop holding frames. Time a frame spends in the encoder of a vivo I2405:
 
@@ -58,7 +58,7 @@ Everything else from scrcpy is still there and the old options work the same
 
 <a id="setup"></a>
 
-## <img src="media/icons/install.svg" width="24" align="center" alt=""> Install
+## <img src="media/icons/install.svg" width="22" alt=""> Install
 
 1. Get the zip from [releases](https://github.com/youpzdev/scrcpy-flow/releases/latest) and unpack it anywhere
 2. Turn on USB debugging on the phone, it's in the developer options
@@ -67,7 +67,7 @@ Everything else from scrcpy is still there and the old options work the same
 > [!NOTE]
 > adb and everything else is already inside. Windows may complain about an unknown publisher because the file isn't signed
 
-## <img src="media/icons/limits.svg" width="24" align="center" alt=""> What's not great yet
+## <img src="media/icons/limits.svg" width="22" alt=""> What's not great yet
 
 - Windows x64 only. The client might build on Linux, I haven't tried
 - The profile asks for 144 fps, but my vivo tops out at about 61, looks like a firmware limit. Yours may do better, or may not, who knows)
@@ -75,7 +75,7 @@ Everything else from scrcpy is still there and the old options work the same
 
 <a id="from-source"></a>
 
-## <img src="media/icons/build.svg" width="24" align="center" alt=""> Build it yourself
+## <img src="media/icons/build.svg" width="22" alt=""> Build it yourself
 
 <details>
 <summary>What you need and the commands</summary>
@@ -95,7 +95,7 @@ cd launcher && flutter build windows --release
 
 </details>
 
-## <img src="media/icons/license.svg" width="24" align="center" alt=""> License
+## <img src="media/icons/license.svg" width="22" alt=""> License
 
 Apache 2.0, same as the original. scrcpy is made by [Romain Vimont](https://github.com/rom1v) and Genymobile, they have nothing to do with this fork, so don't bring them bugs from here. The list of changes and third party libraries is in [NOTICE](NOTICE)
 

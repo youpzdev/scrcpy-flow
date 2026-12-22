@@ -23,13 +23,13 @@
 
 <br>
 
-## <img src="media/icons/why.svg" width="24" align="center" alt=""> Зачем
+## <img src="media/icons/why.svg" width="22" alt=""> Зачем
 
 Сам scrcpy отличный, вопросов нет. Но каждый раз писать в консоль простыню из параметров такое себе, а хотелось просто воткнуть телефон и играть с компа. Плюс на моем телефоне кадр подолгу висел в кодировщике, и в игре это прям чувствуется
 
 <a id="features"></a>
 
-## <img src="media/icons/launcher.svg" width="24" align="center" alt=""> Лаунчер
+## <img src="media/icons/launcher.svg" width="22" alt=""> Лаунчер
 
 Воткнул телефон по USB, нажал "Запустить", всё. Есть два профиля, "Игра" и "Качество", в них меняются размер, частота, битрейт, кодек, звук и остальное
 
@@ -37,11 +37,11 @@
 
 <img src="media/panel.png" height="330" align="right" alt="Панель с кнопками">
 
-## <img src="media/icons/panel.svg" width="24" align="center" alt=""> Панель у видео
+## <img src="media/icons/panel.svg" width="22" alt=""> Панель у видео
 
 Отдельная полоска сбоку: назад, домой, недавние, громкость, питание, погасить экран, повернуть, полный экран. Фокус у игры она не забирает и в само видео не лезет. В консоли включается через `--panel`
 
-## <img src="media/icons/speed.svg" width="24" align="center" alt=""> Быстрое кодирование
+## <img src="media/icons/speed.svg" width="22" alt=""> Быстрое кодирование
 
 Профиль "Игра" просит кодировщик телефона не экономить и не копить кадры. Сколько кадр сидит в кодировщике vivo I2405:
 
@@ -58,7 +58,7 @@
 
 <a id="setup"></a>
 
-## <img src="media/icons/install.svg" width="24" align="center" alt=""> Установка
+## <img src="media/icons/install.svg" width="22" alt=""> Установка
 
 1. Скачай zip со страницы [релизов](https://github.com/youpzdev/scrcpy-flow/releases/latest) и распакуй куда удобно
 2. Включи на телефоне отладку по USB, она лежит в настройках для разработчиков
@@ -67,7 +67,7 @@
 > [!NOTE]
 > adb и всё нужное уже внутри, ставить отдельно ничего не надо. Винда может ругнуться на неизвестного издателя, потому что подписи у файла нет
 
-## <img src="media/icons/limits.svg" width="24" align="center" alt=""> Что пока так себе
+## <img src="media/icons/limits.svg" width="22" alt=""> Что пока так себе
 
 - Только Windows x64. Клиент может и соберется под линукс, но я не проверял
 - В профиле стоит 144 к/с, но мой vivo отдает максимум около 61, видимо, упирается в прошивку. На твоем может быть больше, а может и нет, кто знает)
@@ -75,7 +75,7 @@
 
 <a id="from-source"></a>
 
-## <img src="media/icons/build.svg" width="24" align="center" alt=""> Собрать самому
+## <img src="media/icons/build.svg" width="22" alt=""> Собрать самому
 
 <details>
 <summary>Что нужно и какими командами</summary>
@@ -95,7 +95,7 @@ cd launcher && flutter build windows --release
 
 </details>
 
-## <img src="media/icons/license.svg" width="24" align="center" alt=""> Лицензия
+## <img src="media/icons/license.svg" width="22" alt=""> Лицензия
 
 Apache 2.0, как у оригинала. scrcpy написали [Romain Vimont](https://github.com/rom1v) и Genymobile, к этому форку они отношения не имеют, так что с багами отсюда к ним не ходи. Список измененного и чужих библиотек в [NOTICE](NOTICE)
 
