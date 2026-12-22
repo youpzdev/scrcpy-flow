@@ -1,0 +1,30 @@
+scrcpy-flow
+Copyright (C) 2026 youpzdev
+
+Based on scrcpy 5.1, https://github.com/Genymobile/scrcpy
+Copyright (C) 2018 Genymobile
+Copyright (C) 2018-2026 Romain Vimont
+Licensed under the Apache License, Version 2.0.
+
+Changes to scrcpy, all in the project directory:
+
+  app/src/panel*            button panel next to the video window (new)
+  app/src/latency_stats*    per frame timings (new)
+  app/tests                 tests for both (new and changed)
+  app/src/{cli,events,input_manager,options,scrcpy,screen,server}*
+  app/meson.build, app/scrcpy.1, app/data
+  server/.../Options.java, server/.../video/SurfaceEncoder.java
+
+This project is not affiliated with Genymobile or the scrcpy authors.
+
+The Windows archive also contains files from the official scrcpy 5.1 release:
+
+  FFmpeg 9.1       LGPL 2.1 or later    https://ffmpeg.org
+  dav1d 1.5.5      BSD 2-Clause         https://code.videolan.org/videolan/dav1d
+  SDL 3.4.22       zlib                 https://libsdl.org
+  libusb 1.0.30    LGPL 2.1 or later    https://libusb.info
+  adb 37.0.4       Apache 2.0           https://developer.android.com/tools/adb
+
+Their build scripts are in project/app/deps. The Microsoft Visual C++ runtime
+is included as a redistributable. Licenses of the Flutter packages are in
+data/flutter_assets/NOTICES.Z.
