@@ -51,6 +51,7 @@ public class Options {
     private boolean cameraTorch;
     private boolean showTouches;
     private boolean stayAwake;
+    private boolean printLatency;
     private int screenOffTimeout = -1;
     private int displayImePolicy = -1;
     private List<CodecOption> videoCodecOptions;
@@ -202,6 +203,10 @@ public class Options {
 
     public boolean getStayAwake() {
         return stayAwake;
+    }
+
+    public boolean getPrintLatency() {
+        return printLatency;
     }
 
     public int getScreenOffTimeout() {
@@ -435,6 +440,9 @@ public class Options {
                     break;
                 case "stay_awake":
                     options.stayAwake = Boolean.parseBoolean(value);
+                    break;
+                case "print_latency":
+                    options.printLatency = Boolean.parseBoolean(value);
                     break;
                 case "screen_off_timeout":
                     options.screenOffTimeout = Integer.parseInt(value);

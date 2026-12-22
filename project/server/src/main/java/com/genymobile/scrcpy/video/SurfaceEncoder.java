@@ -23,7 +23,9 @@ import android.view.Surface;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class SurfaceEncoder implements AsyncProcessor {
@@ -46,6 +48,7 @@ public class SurfaceEncoder implements AsyncProcessor {
     private final boolean downsizeOnError;
     private final int minSizeAlignment;
     private final boolean ignoreVideoEncoderConstraints;
+    private final boolean printLatency;
 
     private boolean firstFrameSent;
     private int consecutiveErrors;
@@ -69,6 +72,7 @@ public class SurfaceEncoder implements AsyncProcessor {
         this.downsizeOnError = options.getDownsizeOnError();
         this.minSizeAlignment = options.getMinSizeAlignment();
         this.ignoreVideoEncoderConstraints = options.getIgnoreVideoEncoderConstraints();
+        this.printLatency = options.getPrintLatency();
     }
 
     private void streamCapture() throws IOException, ConfigurationException {
@@ -257,10 +261,12 @@ public class SurfaceEncoder implements AsyncProcessor {
 
     private void encode(MediaCodec codec, Streamer streamer) throws IOException {
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
+        LatencyStats latency = printLatency ? new LatencyStats() : null;
 
         boolean eos;
         do {
             int outputBufferId = codec.dequeueOutputBuffer(bufferInfo, -1);
+            long dequeuedUs = latency != null ? System.nanoTime() / 1000 : 0;
             try {
                 eos = (bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0;
                 // On EOS, there might be data or not, depending on bufferInfo.size
@@ -273,7 +279,14 @@ public class SurfaceEncoder implements AsyncProcessor {
                     }
 
                     ByteBuffer codecBuffer = codec.getOutputBuffer(outputBufferId);
-                    streamer.writePacket(codecBuffer, bufferInfo);
+                    if (latency != null && !isConfig) {
+                        long writeStartNs = System.nanoTime();
+                        streamer.writePacket(codecBuffer, bufferInfo);
+                        long writeUs = (System.nanoTime() - writeStartNs) / 1000;
+                        latency.add(dequeuedUs - bufferInfo.presentationTimeUs, writeUs);
+                    } else {
+                        streamer.writePacket(codecBuffer, bufferInfo);
+                    }
                 }
             } finally {
                 if (outputBufferId >= 0) {
@@ -281,6 +294,77 @@ public class SurfaceEncoder implements AsyncProcessor {
                 }
             }
         } while (!eos);
+    }
+
+    private static final class LatencyStats {
+        private static final int CAPACITY = 1024;
+        private static final long INTERVAL_NS = 1_000_000_000L;
+
+        private final long[] encode = new long[CAPACITY];
+        private final long[] write = new long[CAPACITY];
+        private int encodeStored;
+        private int writeStored;
+        private int frames;
+        // encode values below zero (frames whose timestamp is not a capture time) are counted, not sampled
+        private int negative;
+        private int dropped;
+        private long nextReportNs;
+
+        void add(long encodeUs, long writeUs) {
+            ++frames;
+            if (encodeUs < 0) {
+                ++negative;
+            }
+            if (writeStored == CAPACITY) {
+                ++dropped;
+            } else {
+                write[writeStored++] = writeUs;
+                if (encodeUs >= 0) {
+                    encode[encodeStored++] = encodeUs;
+                }
+            }
+
+            long now = System.nanoTime();
+            if (nextReportNs == 0) {
+                nextReportNs = now + INTERVAL_NS;
+            }
+            if (now >= nextReportNs) {
+                report();
+                nextReportNs = now + INTERVAL_NS;
+            }
+        }
+
+        private void report() {
+            StringBuilder sb = new StringBuilder();
+            sb.append(String.format(Locale.ROOT, "latency: frames=%d encode<0=%d ", frames, negative));
+            appendStage(sb, "encode", encode, encodeStored);
+            sb.append(", ");
+            appendStage(sb, "write", write, writeStored);
+            if (dropped > 0) {
+                sb.append(String.format(Locale.ROOT, ", sample overflow: %d frames dropped from percentiles (capacity %d)", dropped,
+                        CAPACITY));
+            }
+            Ln.i(sb.toString());
+
+            encodeStored = 0;
+            writeStored = 0;
+            frames = 0;
+            negative = 0;
+            dropped = 0;
+        }
+
+        private static void appendStage(StringBuilder sb, String name, long[] values, int n) {
+            if (n == 0) {
+                sb.append(name).append(" n/a");
+                return;
+            }
+            Arrays.sort(values, 0, n);
+            // nearest rank
+            long p50 = values[(n * 50 + 99) / 100 - 1];
+            long p95 = values[(n * 95 + 99) / 100 - 1];
+            long max = values[n - 1];
+            sb.append(String.format(Locale.ROOT, "%s p50=%.2f p95=%.2f max=%.2f ms", name, p50 / 1000.0, p95 / 1000.0, max / 1000.0));
+        }
     }
 
     private static MediaCodec createMediaCodec(Codec codec, String encoderName) throws IOException, ConfigurationException {
